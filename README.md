@@ -302,8 +302,8 @@ See the [map guide](docs/guides/MAP-MODE.md) for commands, budgets and limits.
 Requires Rust 1.91 or newer.
 
 ```sh
-git clone https://github.com/auraecosystem/dctx.hr
-cd dctx.hr
+git clone https://github.com/auraecosystem/Doctx.hr.git
+cd Doctx.hr
 cargo build --locked --release -p dctx-cli
 ./target/release/dctx-cli --version
 alias dctx="$PWD/target/release/dctx-cli"
