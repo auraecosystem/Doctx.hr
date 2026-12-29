@@ -52,14 +52,52 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           umask 022
-          tag=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          error_file="$RUNNER_TEMP/dctx-release-lookup.err"
+          if ! tag=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>"$error_file"); then
+            cat "$error_file" >&2
+            if grep -qi 'release not found' "$error_file"; then
+              echo 'available=false' >> "$GITHUB_OUTPUT"
+              echo 'No tagged release exists yet; running harness tests without comparative A/B measurement.'
+              exit 0
+            fi
+            exit 1
+          fi
           dir="$RUNNER_TEMP/dctx-baseline"
           mkdir -p "$dir"
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -D "$dir" \
             -p 'dctx-x86_64-pc-windows-msvc.zip' -p SHA256SUMS
-          (cd "$dir" && grep ' dctx-x86_64-pc-windows-msvc.zip$' SHA256SUMS | sha256sum -c -)
+          (cd "$dir" && grep ' dctx-x86_64-pc-windows-msvc.zip
+      - name: Test latency harness
+        run: |
+          umask 022
+          python -m unittest scripts.test_win_latency scripts.test_win_latency_ab scripts.test_win_latency_control -v
+      - name: A/B against the latest release, 7 interleaved rounds of 30 cold and 30 warm processes over 1500 files
+        id: measure
+        if: steps.baseline.outputs.available == 'true'
+        env:
+          BASELINE_TAG: ${{ steps.baseline.outputs.tag }}
+          INJECT_REGRESSION: ${{ github.event_name == 'workflow_dispatch' && inputs.inject_regression }}
+        run: |
+          umask 022
+          python scripts/win_latency_control.py measure \
+            --baseline "$RUNNER_TEMP/dctx-baseline/bin/dctx.exe" --baseline-label "$BASELINE_TAG" \
+            --candidate "$RUNNER_TEMP/dctx-build/release/dctx-cli.exe" \
+            --output target/win-latency/report.json
+      - name: Explain skipped comparative measurement
+        if: steps.baseline.outputs.available == 'false'
+        run: echo '::notice::Comparative latency measurement is deferred until this repository publishes its first release. Harness tests still ran.'
+      - name: Upload latency JSON
+        if: ${{ !cancelled() && (steps.measure.outcome == 'success' || steps.measure.outcome == 'failure') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: win-latency
+          path: target/win-latency/report.json
+          if-no-files-found: error
+          retention-days: 14
+ SHA256SUMS | sha256sum -c -)
           python -m zipfile -e "$dir/dctx-x86_64-pc-windows-msvc.zip" "$dir/bin"
           test -f "$dir/bin/dctx.exe"
+          echo 'available=true' >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Test latency harness
         run: |
