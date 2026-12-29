@@ -115,7 +115,7 @@ These are real runs on the tiny [kiosk sample](tools/website/sample), captured b
 
 The header explains the format, the tree assigns IDs, and file blocks carry paths and line counts. The first 40 output lines follow; only the tail is omitted. `.env` is listed without its contents.
 
-```text
+```cmd
 $ dctx pack .
 [DCTX_LLM_CONTEXT_SNAPSHOT_V1]
 [DIRECTORY:kiosk]
@@ -302,8 +302,8 @@ See the [map guide](docs/guides/MAP-MODE.md) for commands, budgets and limits.
 Requires Rust 1.91 or newer.
 
 ```sh
-git clone https://github.com/Eris-Margeta/dctx
-cd dctx
+git clone https://github.com/auraecosystem/dctx.hr
+cd dctx.hr
 cargo build --locked --release -p dctx-cli
 ./target/release/dctx-cli --version
 alias dctx="$PWD/target/release/dctx-cli"
@@ -363,7 +363,7 @@ for span conventions, validation, and the two-build proof.
 
 ## CLI Reference
 
-```
+```.cmd
 Usage: dctx <COMMAND> [OPTIONS]
        dctx pack [PATH] [--output PATH] [--clipboard] [--json]
        dctx pack [PATH] --for <TEXT> [--budget TOKENS]
